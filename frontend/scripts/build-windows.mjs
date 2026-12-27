@@ -236,6 +236,35 @@ async function verifyPackagedResources(packageDirectory) {
   }
 }
 
+async function writeUpdaterConfig(packageDirectory) {
+  const builderConfig = JSON.parse(
+    await readFile(
+      path.join(frontendDirectory, 'electron-builder.json'),
+      'utf8',
+    ),
+  );
+  const github = builderConfig.publish?.find(
+    (provider) => provider.provider === 'github',
+  );
+  if (!github?.owner || !github?.repo) {
+    throw new Error(
+      'electron-builder.json must define a GitHub owner and repository.',
+    );
+  }
+  const updateConfig = [
+    'provider: github',
+    `owner: ${github.owner}`,
+    `repo: ${github.repo}`,
+    `releaseType: ${github.releaseType || 'release'}`,
+    '',
+  ].join('\n');
+  await writeFile(
+    path.join(packageDirectory, 'resources', 'app-update.yml'),
+    updateConfig,
+    'utf8',
+  );
+}
+
 async function refreshUnpackedBuild(packageDirectory) {
   const unpackedDirectory = path.join(
     projectDirectory,
@@ -272,6 +301,7 @@ async function main() {
     'package-staging',
     'Bulk Mail Pro-win32-x64',
   );
+  await writeUpdaterConfig(prepackaged);
   await verifyPackagedResources(prepackaged);
   await refreshUnpackedBuild(prepackaged);
   const builderArguments = [

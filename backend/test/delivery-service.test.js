@@ -32,12 +32,13 @@ function fixture(t) {
   db.prepare(
     "INSERT INTO smtp_accounts VALUES ('smtp', NULL, 'Example', 'smtp.example.test', 587, 'starttls', 'user', ?, 'Example sender', 'sender@example.test', '', 1, 1, 'connected', ?, ?, ?, 'password')",
   ).run(Buffer.from("example"), date, date, date);
+  let nextPhone = 5550100;
   const contact = (email, name, status = "subscribed") =>
     createContact(db, null, {
       fullName: name,
       email,
       company: "Example Company",
-      phone: "555-0100",
+      phone: String(nextPhone++),
       subscriptionStatus: status,
       consentAt: date,
       consentSource: "integration test",

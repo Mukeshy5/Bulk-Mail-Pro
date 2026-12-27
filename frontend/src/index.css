@@ -819,6 +819,9 @@
 .developer-info-dark .developer-info-title {
   color: #fff;
 }
+.auth-mobile-developer {
+  display: none;
+}
 .dashboard-developer-info {
   border-top: 1px solid #dbe4f0;
   padding-top: 16px;
@@ -994,5 +997,11 @@
   .auth-small-brand {
     display: flex;
     margin-bottom: 20px;
+  }
+  .auth-mobile-developer {
+    display: grid;
+    border-top: 1px solid #dbe4f0;
+    margin-top: 24px;
+    padding-top: 16px;
   }
 }

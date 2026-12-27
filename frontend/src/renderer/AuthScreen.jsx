@@ -238,6 +238,7 @@ export default function AuthScreen({ onAuthenticated }) {
             </button>
           </form>
         )}
+        <DeveloperInfo className="auth-mobile-developer" />
       </section>
     </main>
   );

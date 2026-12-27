@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { mkdtemp, rm, rmdir } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -34,6 +34,14 @@ async function serve(db, credentials) {
       await new Promise((resolve) => server.close(resolve));
     },
   };
+}
+
+async function removeTempFolder(folder) {
+  try {
+    await rm(folder, { recursive: true, force: true });
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EBUSY") throw error;
+  }
 }
 
 test("desktop HTTP API authenticates, applies permissions, and writes persistent backend data", async () => {
@@ -142,9 +150,12 @@ test("desktop HTTP API authenticates, applies permissions, and writes persistent
     assert.equal((await api.call("contacts:list", {}, token)).status, 401);
   } finally {
     await api.close();
-    if (db.open) db.close();
-    await rm(filename, { force: true });
-    await rmdir(folder);
+    if (db.open) {
+      db.pragma("wal_checkpoint(TRUNCATE)");
+      db.pragma("journal_mode = DELETE");
+      db.close();
+    }
+    await removeTempFolder(folder);
   }
 });
 
@@ -294,7 +305,8 @@ test("admin-only upgrade preserves admin access and revokes former user access",
     await api.close();
     api = null;
     db.exec("ALTER TABLE users DROP COLUMN phone; ALTER TABLE notification_reads DROP COLUMN deleted; CREATE TABLE roles (id TEXT PRIMARY KEY); CREATE TABLE permissions (role_id TEXT);");
-    db.exec("ALTER TABLE campaigns DROP COLUMN footer_logo_id; ALTER TABLE campaigns DROP COLUMN footer_details;");
+    db.exec("ALTER TABLE campaigns DROP COLUMN footer_logo_id; ALTER TABLE campaigns DROP COLUMN footer_details; ALTER TABLE campaigns DROP COLUMN header_image_id; DROP TABLE activity_log_hidden;");
+    db.exec("ALTER TABLE contacts DROP COLUMN address; ALTER TABLE contacts DROP COLUMN secondary_email; ALTER TABLE contacts DROP COLUMN secondary_phone; ALTER TABLE contacts DROP COLUMN secondary_address;");
     db.pragma("user_version = 10");
     const insert = db.prepare(
       "INSERT INTO users (id, full_name, username, email, password_hash, role, created_at, updated_at) SELECT ?, ?, ?, ?, password_hash, ?, created_at, updated_at FROM users WHERE id = ?",
@@ -335,9 +347,12 @@ test("admin-only upgrade preserves admin access and revokes former user access",
     assert.match(registration.error, /setup is complete/);
   } finally {
     if (api) await api.close();
-    if (db.open) db.close();
-    await rm(filename, { force: true });
-    await rmdir(folder);
+    if (db.open) {
+      db.pragma("wal_checkpoint(TRUNCATE)");
+      db.pragma("journal_mode = DELETE");
+      db.close();
+    }
+    await removeTempFolder(folder);
   }
 });
 

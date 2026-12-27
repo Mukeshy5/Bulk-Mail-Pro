@@ -135,7 +135,7 @@ test("contact search, list membership, and dashboard data use persisted rows", (
   assert.equal(secondContact.contact.subscriptionStatus, "subscribed");
 });
 
-test("contact filters and exports use only the simplified profile fields", async () => {
+test("contact filters and exports return the supported profile fields", async () => {
   const database = createTestDatabase();
   const contact = createContact(database, null, {
     fullName: "Ada Lovelace",
@@ -162,11 +162,15 @@ test("contact filters and exports use only the simplified profile fields", async
 
   assert.equal(filtered.total, 1);
   assert.deepEqual(Object.keys(filtered.contacts[0]).sort(), [
+    "address",
     "company",
     "email",
     "fullName",
     "id",
     "phone",
+    "secondaryAddress",
+    "secondaryEmail",
+    "secondaryPhone",
     "subscriptionStatus",
   ]);
   assert.deepEqual(selected.ids, [contact.contact.id]);
@@ -178,7 +182,7 @@ test("contact filters and exports use only the simplified profile fields", async
     .map((column) => column.name);
   assert.deepEqual(
     columns.filter((name) =>
-      ["first_name", "last_name", "designation", "country", "city", "category", "tags", "source", "address", "custom_fields"].includes(name),
+      ["first_name", "last_name", "designation", "country", "city", "category", "tags", "source", "custom_fields"].includes(name),
     ),
     [],
   );
@@ -225,7 +229,7 @@ test("contact lists report only subscribed, unsuppressed campaign-eligible membe
   assert.equal(result.eligibleCount, 1);
 });
 
-test("manual contact creation and updates require name, email, company, and phone", () => {
+test("manual contact creation requires name, email, and phone; company is optional", () => {
   const database = createTestDatabase();
   const missingCompany = createContact(database, null, {
     fullName: "Alex Example",
@@ -238,8 +242,8 @@ test("manual contact creation and updates require name, email, company, and phon
     company: "Example Company",
   });
 
-  assert.equal(missingCompany.ok, false);
-  assert.match(missingCompany.error, /company name/);
+  assert.equal(missingCompany.ok, true);
+  assert.equal(missingCompany.contact.company, "");
   assert.equal(missingPhone.ok, false);
   assert.match(missingPhone.error, /phone number/);
 
@@ -255,6 +259,6 @@ test("manual contact creation and updates require name, email, company, and phon
   });
 
   assert.equal(created.ok, true);
-  assert.equal(update.ok, false);
-  assert.match(update.error, /company name/);
+  assert.equal(update.ok, true);
+  assert.equal(update.contact.company, "");
 });

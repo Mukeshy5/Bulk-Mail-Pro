@@ -53,7 +53,16 @@ jobs:
         shell: pwsh
         run: |
           .\node_modules\.bin\oxlint.cmd
-          .\node_modules\.bin\oxfmt.cmd --check src/main.js scripts/build-windows.mjs electron-builder.json
+          $formatFiles = @(
+            'src/main.js',
+            'scripts/build-windows.mjs',
+            'electron-builder.json',
+            'src/renderer/AuthScreen.jsx',
+            'src/renderer/Dashboard.jsx',
+            'src/renderer/ui.jsx',
+            'src/index.css'
+          )
+          .\node_modules\.bin\oxfmt.cmd --check $formatFiles
         working-directory: frontend
 
       - name: Build and publish Windows release
