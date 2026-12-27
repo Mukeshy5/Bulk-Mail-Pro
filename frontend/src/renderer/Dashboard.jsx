@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorPanel, formatDate, PageHeading } from './ui.jsx';
+import { DeveloperInfo, ErrorPanel, formatDate, PageHeading } from './ui.jsx';
 
 const statusNames = {
   pending: 'Pending consent',
@@ -200,6 +200,7 @@ export default function Dashboard({
         Campaign metrics will appear when campaign and delivery records are
         available; no sample statistics are shown.
       </p>
+      <DeveloperInfo className="dashboard-developer-info" />
     </div>
   );
 }

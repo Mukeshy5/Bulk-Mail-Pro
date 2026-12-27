@@ -799,6 +799,30 @@
   color: #bcd1f2;
   font-size: 13px;
 }
+.auth-aside-footer {
+  display: grid;
+  gap: 18px;
+}
+.developer-info {
+  display: grid;
+  gap: 3px;
+  color: #596b85;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.developer-info-title {
+  font-weight: 650;
+}
+.developer-info-dark {
+  color: #bcd1f2;
+}
+.developer-info-dark .developer-info-title {
+  color: #fff;
+}
+.dashboard-developer-info {
+  border-top: 1px solid #dbe4f0;
+  padding-top: 16px;
+}
 .auth-content {
   width: min(100%, 510px);
   justify-self: center;

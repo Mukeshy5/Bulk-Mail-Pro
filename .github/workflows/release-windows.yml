@@ -50,7 +50,10 @@ jobs:
         working-directory: backend
 
       - name: Lint frontend
-        run: npm run lint
+        shell: pwsh
+        run: |
+          .\node_modules\.bin\oxlint.cmd
+          .\node_modules\.bin\oxfmt.cmd --check src/main.js scripts/build-windows.mjs electron-builder.json
         working-directory: frontend
 
       - name: Build and publish Windows release
@@ -64,6 +67,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $updateConfigPath = Join-Path $env:GITHUB_WORKSPACE 'release/win-unpacked/resources/app-update.yml'
+          if (-not (Test-Path $updateConfigPath)) {
+            throw 'The packaged app is missing resources/app-update.yml.'
+          }
+          $updateConfig = Get-Content $updateConfigPath -Raw
+          if ($updateConfig -notmatch '(?m)^provider:\s*github\s*$' -or
+              $updateConfig -notmatch '(?m)^owner:\s*Mukeshy5\s*$' -or
+              $updateConfig -notmatch '(?m)^repo:\s*Bulk-Mail-Pro\s*$') {
+            throw 'The packaged updater feed does not target Mukeshy5/Bulk-Mail-Pro.'
+          }
           $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:GITHUB_REF_NAME" | ConvertFrom-Json
           if ($release.draft) {
@@ -79,4 +92,21 @@ jobs:
             if ($assetNames -notcontains $assetName) {
               throw "The GitHub release is missing required update asset $assetName."
             }
+          }
+          $installerPath = Join-Path $env:GITHUB_WORKSPACE "release/$($requiredAssets[0])"
+          $metadata = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'release/latest.yml') -Raw
+          $sha512 = [Security.Cryptography.SHA512]::Create()
+          try {
+            $installerHash = [Convert]::ToBase64String(
+              $sha512.ComputeHash([IO.File]::ReadAllBytes($installerPath))
+            )
+          } finally {
+            $sha512.Dispose()
+          }
+          if ($metadata -notmatch "sha512:\s*$([regex]::Escape($installerHash))") {
+            throw 'The latest.yml SHA-512 does not match the Windows installer.'
+          }
+          $installerSize = (Get-Item $installerPath).Length
+          if ($metadata -notmatch "(?m)^\s*size:\s*$installerSize\s*$") {
+            throw 'The latest.yml size does not match the Windows installer.'
           }

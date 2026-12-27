@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import AdminAccountForm from './AdminAccountForm.jsx';
-import { BrandMark } from './ui.jsx';
+import { BrandMark, DeveloperInfo } from './ui.jsx';
 
 const blank = {
   username: '',
@@ -115,8 +115,11 @@ export default function AuthScreen({ onAuthenticated }) {
             from your desktop.
           </p>
         </div>
-        <div className="auth-foot">
-          <ShieldCheck size={18} /> Local workspace · SQLite
+        <div className="auth-aside-footer">
+          <div className="auth-foot">
+            <ShieldCheck size={18} /> Local workspace · SQLite
+          </div>
+          <DeveloperInfo dark />
         </div>
       </aside>
       <section

@@ -2,9 +2,9 @@
 
 ## Publish a release
 
-Set the next semantic version in `frontend/package.json` and `frontend/package-lock.json`, run the backend tests and frontend lint, and commit the release changes. Push a matching version tag such as `v1.0.1` to start `.github/workflows/release-windows.yml`.
+Set the next semantic version in `frontend/package.json` and `frontend/package-lock.json`, run the backend tests and frontend lint, and commit the release changes. Push a matching version tag such as `v1.0.2` to start `.github/workflows/release-windows.yml`.
 
-The workflow installs the locked backend and frontend dependencies on a Windows x64 runner, runs the backend tests and frontend lint, builds the NSIS installer, publishes to `Mukeshy5/Bulk-Mail-Pro`, then verifies the published release and its updater assets. It passes GitHub's `GITHUB_TOKEN` to electron-builder as `GH_TOKEN`. The workflow has `contents: write` permission for release publication.
+The workflow installs the locked backend and frontend dependencies on a Windows x64 runner, runs the backend tests, checks all frontend files with oxlint, checks formatting on the release-related files, builds the NSIS installer, publishes to `Mukeshy5/Bulk-Mail-Pro`, then verifies the packaged update feed and published assets. It passes GitHub's `GITHUB_TOKEN` to electron-builder as `GH_TOKEN`. The workflow has `contents: write` permission for release publication.
 
 For a manual Windows release, install dependencies with `npm ci` in `backend` and `frontend`, then run `npm run release:win` from `frontend` with `GH_TOKEN` or `GITHUB_TOKEN` set. Signing is optional. Set `CSC_LINK` and `CSC_KEY_PASSWORD` only when you want a signed installer. Never commit tokens, certificates, passwords, `.env` files, or user databases.
 

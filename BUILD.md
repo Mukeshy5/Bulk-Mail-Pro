@@ -30,8 +30,11 @@ From the project root, run:
     cd backend
     npm test
     cd ../frontend
-    npm run lint
+    .\node_modules\.bin\oxlint.cmd
+    .\node_modules\.bin\oxfmt.cmd --check src/main.js scripts/build-windows.mjs electron-builder.json
     npm run make
+
+The release workflow runs oxlint across all frontend files and checks formatting on the release-related files. The repository-wide `npm run lint` also checks formatting for unrelated files that are currently not formatted.
 
 The output is:
 

@@ -11,6 +11,20 @@ export function BrandMark({ className = '' }) {
   return <img className={className} src={appLogo} alt="" aria-hidden="true" />;
 }
 
+export function DeveloperInfo({ className = '', dark = false }) {
+  return (
+    <section
+      className={`developer-info ${dark ? 'developer-info-dark' : ''} ${className}`}
+      aria-label="Developer information"
+    >
+      <p className="developer-info-title">Developer</p>
+      <p>Mukesh Kumar</p>
+      <p>Email: my8052344204@gmail.com</p>
+      <p>Phone: +918052344204</p>
+    </section>
+  );
+}
+
 export function Logo({ compact = false }) {
   return (
     <div
