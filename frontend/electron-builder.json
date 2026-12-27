@@ -1,0 +1,33 @@
+{
+  "appId": "com.bulkmail.senderpro",
+  "productName": "Bulk Mail Pro",
+  "directories": { "output": "../release", "buildResources": "build" },
+  "files": ["**/*", "!out/**", "!dist/**", "!node_modules/.cache/**"],
+  "win": {
+    "target": [{ "target": "nsis", "arch": ["x64"] }],
+    "icon": "build/icon.ico",
+    "verifyUpdateCodeSignature": true
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Bulk Mail Pro",
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": true,
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico",
+    "installerHeaderIcon": "build/icon.ico"
+  },
+  "artifactName": "BulkMailPro-Setup-${version}.${ext}",
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "Mukeshy5",
+      "repo": "bulkmail",
+      "releaseType": "release"
+    }
+  ]
+}

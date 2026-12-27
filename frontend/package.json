@@ -1,0 +1,55 @@
+{
+  "name": "bulk-mail-pro",
+  "productName": "Bulk Mail Pro",
+  "version": "1.0.1",
+  "type": "module",
+  "private": true,
+  "description": "Desktop workspace for permission-based email campaigns",
+  "keywords": [],
+  "license": "MIT",
+  "author": {
+    "name": "Bulk Mail Pro"
+  },
+  "main": ".vite/build/main.cjs",
+  "scripts": {
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "node scripts/build-windows.mjs",
+    "release:win": "node scripts/build-windows.mjs --publish",
+    "release": "node scripts/build-windows.mjs --publish",
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxlint --fix && oxfmt --write"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/plugin-fuses": "^8.0.1",
+    "@electron-forge/plugin-vite": "^8.0.1",
+    "@electron/fuses": "^2.1.3",
+    "@electron/rebuild": "^4.2.1",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
+    "oxfmt": "^0.41.0",
+    "oxlint": "^1.95.0",
+    "vite": "^8.3.8"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "electron-updater": "^6.6.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "lucide-react": "^1.81.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.2",
+    "p-queue": "^10.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.1",
+    "tailwindcss": "^4.3.5",
+    "validator": "^13.15.35",
+    "zod": "^4.6.7"
+  }
+}

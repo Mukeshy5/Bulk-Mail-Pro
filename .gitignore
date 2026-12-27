@@ -1,0 +1,9 @@
+**/node_modules/
+release/
+frontend/.desktop-backend/
+frontend/out/
+frontend/dist/
+**/.env
+*.log
+*.sqlite*
+*.db*
