@@ -234,29 +234,18 @@ function scheduleBackendRestart(code) {
 
 function enableUpdates() {
   if (!app.isPackaged) return;
-  autoUpdater.autoDownload = false;
+  autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.verifyUpdateCodeSignature = true;
   autoUpdater.on('update-available', async (info) => {
-    const choice = await dialog.showMessageBox(mainWindow, {
+    await dialog.showMessageBox(mainWindow, {
       type: 'info',
-      buttons: ['Download update', 'Later'],
-      defaultId: 1,
-      cancelId: 1,
+      buttons: ['OK'],
+      defaultId: 0,
+      cancelId: 0,
       message: 'Bulk Mail Pro ' + info.version + ' is available.',
       detail:
-        'Download the signed update from the Bulk Mail Pro release source?',
+        'The update is downloading in the background. You can keep using Bulk Mail Pro while it downloads.',
     });
-    if (choice.response === 0) {
-      try {
-        await autoUpdater.downloadUpdate();
-      } catch (error) {
-        dialog.showErrorBox(
-          'Update download failed',
-          error instanceof Error ? error.message : String(error),
-        );
-      }
-    }
   });
   autoUpdater.on('update-downloaded', async (info) => {
     const choice = await dialog.showMessageBox(mainWindow, {
@@ -368,14 +357,18 @@ app.on('before-quit', (event) => {
   quitRequested = true;
   clearTimeout(restartTimer);
   stopBridge?.();
-  if (!backendProcess || shutdownInProgress) {
+  if (shutdownInProgress) {
+    event.preventDefault();
+    return;
+  }
+  if (!backendProcess) {
     backendLogStream?.end();
     return;
   }
   event.preventDefault();
   shutdownInProgress = true;
   const child = backendProcess;
-  const forceStop = setTimeout(() => child.kill(), 5000);
+  const forceStop = setTimeout(() => child.kill(), 30000);
   child.once('exit', () => {
     clearTimeout(forceStop);
     backendLogStream?.end();

@@ -252,11 +252,6 @@ async function main() {
     throw new Error('Build the Windows installer on a 64-bit Windows machine.');
   }
   const publish = process.argv.includes('--publish');
-  if (publish && !process.env.CSC_LINK) {
-    throw new Error(
-      'Signed releases require CSC_LINK to point to the Windows signing certificate.',
-    );
-  }
   if (publish && !process.env.GH_TOKEN && !process.env.GITHUB_TOKEN) {
     throw new Error('GitHub publishing requires GH_TOKEN or GITHUB_TOKEN.');
   }

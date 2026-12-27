@@ -103,9 +103,9 @@ npm run lint
 npm run make
 ```
 
-On Windows x64, the build stages production backend dependencies, verifies the better-sqlite3 Node-API binary against Electron, packages the app, and creates the NSIS installer at release/BulkMailPro-Setup-1.0.0.exe. It also creates release/win-unpacked. The build needs access to the Electron, npm, and NSIS sources on first use. A local build is unsigned unless a Windows signing certificate is configured. See [BUILD.md](BUILD.md), [RELEASE.md](RELEASE.md), and [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+On Windows x64, the build stages production backend dependencies, verifies the better-sqlite3 Node-API binary against Electron, packages the app, and creates the NSIS installer at `release/BulkMailPro-Setup-${version}.exe`. It also creates release/win-unpacked. The build needs access to the Electron, npm, and NSIS sources on first use. A build is unsigned unless a Windows signing certificate is configured. See [BUILD.md](BUILD.md), [RELEASE.md](RELEASE.md), and [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
-The installer bundles the desktop backend. Users do not run a separate backend. The app stores its database and configuration in Electron userData; the installer leaves this directory in place when uninstalled. Update checks use the configured GitHub Releases repository. Downloads and installation require user confirmation, and production releases must be signed.
+The installer bundles the desktop backend. Users do not run a separate backend. The app stores its database and configuration in Electron userData; the installer leaves this directory in place when uninstalled. Update checks use the `Mukeshy5/Bulk-Mail-Pro` GitHub Releases repository. The app notifies users when an update is available, downloads it in the background, and asks before installing and restarting. Windows releases may be unsigned.
 
 The test suites use temporary or in-memory databases. SMTP, CAPTCHA, and confirmation delivery use injected test transports. No test sends a real campaign or requires real provider credentials.
 #   b u l k m a i l  

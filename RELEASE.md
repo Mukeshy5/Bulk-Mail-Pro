@@ -1,31 +1,19 @@
-# Sign, publish, and update
+# GitHub releases and automatic updates
 
-## Before a release
+## Publish a release
 
-1. Choose the next semantic app version in frontend/package.json and update frontend/package-lock.json.
-2. Review and commit the source changes.
-3. Run the backend tests and frontend lint.
-4. Build on Windows x64 with a valid code-signing certificate and test the resulting installer on clean Windows 10 and Windows 11 machines.
-5. Confirm login, automatic backend startup, SQLite reads and writes, contact import, campaign creation, SMTP test, scheduling, exports, restart, update prompts, and uninstall data preservation.
+Set the next semantic version in `frontend/package.json` and `frontend/package-lock.json`, run the backend tests and frontend lint, and commit the release changes. Push a matching version tag such as `v1.0.1` to start `.github/workflows/release-windows.yml`.
 
-Do not include .env files, user databases, credentials, release tokens, or signing certificates in the release.
+The workflow installs the locked backend and frontend dependencies on a Windows x64 runner, runs the backend tests and frontend lint, builds the NSIS installer, publishes to `Mukeshy5/Bulk-Mail-Pro`, then verifies the published release and its updater assets. It passes GitHub's `GITHUB_TOKEN` to electron-builder as `GH_TOKEN`. The workflow has `contents: write` permission for release publication.
 
-## Signed GitHub release
+For a manual Windows release, install dependencies with `npm ci` in `backend` and `frontend`, then run `npm run release:win` from `frontend` with `GH_TOKEN` or `GITHUB_TOKEN` set. Signing is optional. Set `CSC_LINK` and `CSC_KEY_PASSWORD` only when you want a signed installer. Never commit tokens, certificates, passwords, `.env` files, or user databases.
 
-The electron-builder configuration points the updater at the Mukeshy5/bulkmail GitHub Releases repository. Provide the certificate using CSC_LINK and its password using CSC_KEY_PASSWORD when required. Provide a fine-scoped GitHub token through GH_TOKEN or GITHUB_TOKEN.
+The release must be a published, non-draft GitHub Release. Keep the setup executable and its `latest.yml` metadata together. The workflow also checks the installer blockmap. Do not replace a published version's assets with different bytes.
 
-From frontend, run npm run release:win. The script validates the SQLite Node-API binary for Electron, packages the app, signs the Windows executable and installer when signing is configured, creates the NSIS x64 setup package, and uploads the installer plus update metadata to the GitHub Release feed.
+## User update behavior
 
-For a manual release, build with npm run make, inspect the files in release, and upload the signed setup executable and electron-builder metadata for version 1.0.0. Keep the uploaded metadata and installer together. Do not replace a published version’s assets with different bytes.
+Packaged desktop apps check GitHub Releases for updates on startup. When a newer release is found, Bulk Mail Pro tells the user and downloads it in the background while the current app remains usable. When the download is complete, the user can install and restart now or later.
 
-Use a published GitHub Release as the trusted update source. A release should be marked non-draft and available to the intended users before they check for updates. Verify the GitHub asset hashes and Windows signature after upload.
+Before restarting for an update, the app asks its local backend to stop accepting requests, finish current database work, and close SQLite. The installer replaces application files only. The database, credentials, media, and remembered sign-in remain in the stable Electron `userData` directory under the user's app data. Updating or uninstalling does not delete that profile.
 
-## Update behavior
-
-The desktop app checks for a newer version after startup. It asks the user before downloading and again before installing. The updater validates the published package integrity metadata and Windows code signature. A signature mismatch is an update failure; do not disable verification to work around it.
-
-The update installer replaces application files only. The database and preferences remain in Electron userData and are not part of the installer. Do not publish update artifacts over HTTP or from an untrusted mirror.
-
-## Signing certificate continuity
-
-Keep the same organization certificate identity across releases so installed Windows clients can verify updates. Protect the certificate and password as release secrets, rotate them only with a planned migration, and document the signer name for support. Local unsigned builds are for development and installation checks only; they cannot serve as signed production updates.
+Windows code-signature verification is disabled to support unsigned releases. electron-updater still validates the update file against the SHA-512 hash in the release metadata. Publish updates only from the configured GitHub repository and do not serve update files from an untrusted mirror.

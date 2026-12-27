@@ -6,7 +6,7 @@
   "win": {
     "target": [{ "target": "nsis", "arch": ["x64"] }],
     "icon": "build/icon.ico",
-    "verifyUpdateCodeSignature": true
+    "verifyUpdateCodeSignature": false
   },
   "nsis": {
     "oneClick": false,

@@ -18,7 +18,7 @@
 
 - Check that the official GitHub Release is published and contains the version metadata and setup executable.
 - Check the system clock and network connection.
-- If the updater reports a signature or publisher mismatch, do not bypass verification. The update must be signed by the expected release publisher.
+- Update downloads are validated against the SHA-512 metadata published with the GitHub release. Windows releases may be unsigned, so Windows Authenticode publisher verification is not configured.
 - Contact the release owner with the app version and error text. Do not send a database, password, token, or signing key.
 
 ## Build errors
@@ -28,8 +28,8 @@
 - If better-sqlite3 fails to load, check the packaged version and Windows x64 prebuild. The build script validates their Node-API compatibility.
 - If a future native dependency has no compatible prebuilt binary and must compile from source, install the Visual Studio C++ build tools and Python version required by node-gyp.
 - If NSIS or Electron downloads fail, check build-machine network access and proxy settings.
-- Ensure release/BulkMailPro-Setup-1.0.0.exe and release/win-unpacked exist after packaging.
-- A release:win failure about CSC_LINK or GH_TOKEN means signing or GitHub publishing credentials are missing. Store them in the build environment, never in source files.
+- Ensure `release/BulkMailPro-Setup-${version}.exe` and `release/win-unpacked` exist after packaging.
+- A release:win failure about GH_TOKEN means GitHub publishing credentials are missing. Set GH_TOKEN or GITHUB_TOKEN in the build environment, never in source files. CSC_LINK is optional.
 
 ## Email delivery problems
 

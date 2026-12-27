@@ -35,12 +35,12 @@ From the project root, run:
 
 The output is:
 
-    release/BulkMailPro-Setup-1.0.0.exe
+    `release/BulkMailPro-Setup-${version}.exe`
     release/win-unpacked/
 
 The setup file is an assisted per-user installer with a changeable installation directory, desktop and Start Menu shortcuts, and an uninstall entry. The user profile is kept when the app is updated or uninstalled.
 
-The Windows icon is generated from frontend/build/icon.svg. The backend is placed beside app resources so its Windows x64 SQLite N-API binary loads in Electron.
+The Windows icon is generated from frontend/src/assets/icon logo.png. The backend is placed beside app resources so its Windows x64 SQLite N-API binary loads in Electron.
 
 ## Packaged runtime
 
@@ -54,16 +54,16 @@ The Windows icon is generated from frontend/build/icon.svg. The backend is place
 
 ## Production configuration
 
-Set CSC_LINK to the protected Windows signing certificate location or supported encoded certificate value. Set CSC_KEY_PASSWORD through the build environment or secret store. Do not commit certificate files or passwords.
+Windows code signing is optional. If a certificate is available, set CSC_LINK to its protected location or supported encoded value and set CSC_KEY_PASSWORD through the build environment or secret store. Do not commit certificate files or passwords.
 
-For local build verification, run npm run make. For a signed GitHub Release build and upload, set CSC_LINK, CSC_KEY_PASSWORD when required, and GH_TOKEN (or GITHUB_TOKEN), then run:
+For an unsigned local build, run npm run make. To publish manually, set GH_TOKEN (or GITHUB_TOKEN) and run:
 
     npm run release:win
 
-The script refuses to publish unless a signing certificate and GitHub token are available. Keep signing material in CI secrets. Do not publish an unsigned build as an update.
+The script requires GitHub publishing authentication. A signing certificate is optional. Pushing a tag such as v1.0.1 that matches frontend/package.json runs the Windows release workflow, which tests, builds, publishes, and verifies the release assets.
 
 ## Release artifacts
 
-Keep the installer and release/win-unpacked for internal validation. Publish the installer and electron-builder update metadata from RELEASE.md. A successful local package build is not evidence that the app has been tested on a clean Windows 10 and Windows 11 machine.
+Keep the installer and release/win-unpacked for internal validation. A successful local package build is not evidence that the app has been tested on a clean Windows 10 and Windows 11 machine.
 
 For signing and release steps, see RELEASE.md. For startup or package errors, see TROUBLESHOOTING.md.

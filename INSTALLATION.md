@@ -10,7 +10,7 @@ Node.js and SQLite do not need to be installed separately.
 
 ## Install and start
 
-1. Download BulkMailPro-Setup-1.0.0.exe from the official website or the signed GitHub Release.
+1. Download the latest BulkMailPro-Setup installer from the official website or the GitHub Release.
 2. Open the installer and choose an installation directory. The installer creates a Start Menu entry and a desktop shortcut.
 3. Leave “Launch Bulk Mail Pro” selected to open the app.
 4. On first launch, choose Create account and create the workspace administrator.
@@ -42,6 +42,6 @@ The installed app starts only the private desktop API. Signup forms, public unsu
 
 ## Update prompts
 
-Bulk Mail Pro checks the configured GitHub Releases feed after startup. When a signed update is available, choose Download update to fetch it. After the download finishes, choose Install and restart to apply it. Choosing Later leaves the current version and workspace data in place.
+Bulk Mail Pro checks the configured GitHub Releases feed after startup. When an update is available, the app notifies you and downloads it in the background. After the download finishes, choose Install and restart to apply it or Later to keep using the current version. The backend closes SQLite before the app exits for installation. Your workspace stays in the profile directory above.
 
-Windows update verification is enabled. Install and update only from the signed official release. If Windows reports a publisher mismatch or the updater reports a signature error, stop and contact the release owner.
+Windows releases may be unsigned. Update files are checked against the SHA-512 hash in the GitHub release metadata. Install updates only from the configured Bulk Mail Pro GitHub repository.
