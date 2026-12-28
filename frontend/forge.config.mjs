@@ -29,6 +29,7 @@ const config = {
   outDir: 'package-staging',
   packagerConfig: {
     asar: true,
+    icon: path.join(frontendDirectory, 'build', 'icon.ico'),
     ...(electronZipDirectory
       ? { electronZipDir: path.resolve(electronZipDirectory) }
       : {}),
