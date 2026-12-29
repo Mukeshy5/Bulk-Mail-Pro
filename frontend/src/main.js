@@ -30,7 +30,12 @@ let restartTimer;
 let startupPromise;
 let backendLogStream;
 const recentBackendOutput = [];
-const backendStartupTimeoutMs = 30000;
+const backendStartupTimeoutMs = 120000;
+const startupUrl =
+  'data:text/html;charset=utf-8,' +
+  encodeURIComponent(
+    '<!doctype html><html><head><meta charset="utf-8"><title>Bulk Mail Pro</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#020617;color:#e2e8f0;font:16px Segoe UI,sans-serif}.panel{text-align:center}.brand{font-size:26px;font-weight:600}.status{margin-top:12px;color:#94a3b8}</style></head><body><main class="panel"><div class="brand">Bulk Mail Pro</div><div class="status">Starting your local workspace…</div></main></body></html>',
+  );
 
 function backendEntry() {
   return app.isPackaged
@@ -92,7 +97,7 @@ async function waitForBackendHealth(port, child, deadline) {
     await wait(200);
   }
   throw new Error(
-    'The local backend did not pass its health check within 30 seconds.',
+    'The local backend did not pass its health check within 2 minutes.',
   );
 }
 
@@ -138,9 +143,7 @@ function launchBackend() {
       backendProcess = child;
       const timeout = setTimeout(() => {
         settle(
-          new Error(
-            'The local backend did not become ready within 30 seconds.',
-          ),
+          new Error('The local backend did not become ready within 2 minutes.'),
         );
         child.kill();
       }, backendStartupTimeoutMs);
@@ -265,12 +268,23 @@ function enableUpdates() {
   });
 }
 
-const createWindow = () => {
-  const rendererPath = path.join(
+function getRendererPath() {
+  return path.join(
     __dirname,
     `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`,
   );
-  const rendererFileUrl = pathToFileURL(rendererPath).href;
+}
+
+const loadWorkspace = () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return Promise.resolve();
+  const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
+  return developmentUrl
+    ? mainWindow.loadURL(developmentUrl)
+    : mainWindow.loadFile(getRendererPath());
+};
+
+const createWindow = () => {
+  const rendererFileUrl = pathToFileURL(getRendererPath()).href;
   const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
   const window = new BrowserWindow({
     width: 1180,
@@ -291,20 +305,18 @@ const createWindow = () => {
 
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
-    const isAllowed = developmentUrl
-      ? new URL(url).origin === new URL(developmentUrl).origin
-      : url === rendererFileUrl;
+    const isAllowed =
+      url === startupUrl ||
+      (developmentUrl
+        ? new URL(url).origin === new URL(developmentUrl).origin
+        : url === rendererFileUrl);
 
     if (!isAllowed) {
       event.preventDefault();
     }
   });
 
-  if (developmentUrl) {
-    window.loadURL(developmentUrl);
-  } else {
-    window.loadFile(rendererPath);
-  }
+  window.loadURL(startupUrl);
 
   window.on('closed', () => {
     if (mainWindow === window) {
@@ -317,15 +329,7 @@ if (ownsWorkspace)
   app
     .whenReady()
     .then(() => {
-      return launchBackend();
-    })
-    .then(() => {
-      stopBridge = registerDesktopBridge(
-        () => mainWindow,
-        () => backendPort,
-      );
       createWindow();
-      enableUpdates();
       app.on('second-instance', () => {
         if (mainWindow?.isMinimized()) mainWindow.restore();
         mainWindow?.focus();
@@ -336,7 +340,17 @@ if (ownsWorkspace)
           createWindow();
         }
       });
+
+      return launchBackend();
     })
+    .then(() => {
+      stopBridge = registerDesktopBridge(
+        () => mainWindow,
+        () => backendPort,
+      );
+      return loadWorkspace();
+    })
+    .then(() => enableUpdates())
     .catch((error) => {
       console.error('Failed to initialize Bulk Mail Pro.', error);
       dialog.showErrorBox(
