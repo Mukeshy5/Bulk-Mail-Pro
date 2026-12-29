@@ -10,11 +10,10 @@ const explicitProfile = app.commandLine.getSwitchValue('user-data-dir');
 if (explicitProfile) {
   app.setPath('userData', path.resolve(explicitProfile));
 } else {
-  // Keep the existing profile path so upgrades retain databases and secrets.
-  app.setPath(
-    'userData',
-    path.join(app.getPath('appData'), 'Bulk Mail Sender'),
-  );
+  const profileName = app.isPackaged
+    ? 'Bulk Mail Sender'
+    : 'Bulk Mail Sender Development';
+  app.setPath('userData', path.join(app.getPath('appData'), profileName));
 }
 const ownsWorkspace = app.requestSingleInstanceLock();
 if (!ownsWorkspace) app.quit();
