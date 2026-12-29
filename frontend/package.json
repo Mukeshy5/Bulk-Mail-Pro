@@ -1,7 +1,7 @@
 {
   "name": "bulk-mail-pro",
   "productName": "Bulk Mail Pro",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "private": true,
   "description": "Desktop workspace for permission-based email campaigns",
