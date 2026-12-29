@@ -28,19 +28,53 @@ let shutdownInProgress = false;
 let restartCount = 0;
 let restartTimer;
 let startupPromise;
+let startupLogStream;
 let backendLogStream;
 const recentBackendOutput = [];
 const backendStartupTimeoutMs = 120000;
-const startupUrl =
-  'data:text/html;charset=utf-8,' +
-  encodeURIComponent(
-    '<!doctype html><html><head><meta charset="utf-8"><title>Bulk Mail Pro</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#020617;color:#e2e8f0;font:16px Segoe UI,sans-serif}.panel{text-align:center}.brand{font-size:26px;font-weight:600}.status{margin-top:12px;color:#94a3b8}</style></head><body><main class="panel"><div class="brand">Bulk Mail Pro</div><div class="status">Starting your local workspace…</div></main></body></html>',
-  );
 
 function backendEntry() {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'backend', 'index.js')
     : path.resolve(__dirname, '../../../backend/index.js');
+}
+
+function logStartup(message, detail) {
+  const suffix =
+    detail instanceof Error
+      ? `\n${detail.stack || detail.message}`
+      : detail
+        ? `\n${JSON.stringify(detail)}`
+        : '';
+  const entry = `[${new Date().toISOString()}] [startup] ${message}${suffix}\n`;
+  if (detail instanceof Error) console.error(entry.trimEnd());
+  else console.info(entry.trimEnd());
+  startupLogStream?.write(entry);
+}
+
+async function prepareStartupLog() {
+  const logDirectory = path.join(app.getPath('userData'), 'logs');
+  await mkdir(logDirectory, { recursive: true });
+  startupLogStream = createWriteStream(path.join(logDirectory, 'app.log'), {
+    flags: 'a',
+  });
+  startupLogStream.on('error', (error) => {
+    console.error(
+      'Could not write the application startup log:',
+      error.message,
+    );
+    startupLogStream = undefined;
+  });
+  logStartup('Application starting.', {
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    executablePath: process.execPath,
+    resourcesPath: process.resourcesPath,
+    appPath: app.getAppPath(),
+    userDataPath: app.getPath('userData'),
+    backendPath: backendEntry(),
+    rendererPath: getRendererPath(),
+  });
 }
 
 async function prepareBackendLog() {
@@ -63,6 +97,7 @@ function recordBackendOutput(source, chunk) {
   recentBackendOutput.push(entry);
   while (recentBackendOutput.length > 40) recentBackendOutput.shift();
   backendLogStream?.write(entry);
+  logStartup(`Backend ${source}: ${value.trimEnd()}`);
   if (source === 'stderr') console.error('Local backend:', value.trimEnd());
   else console.info('Local backend:', value.trimEnd());
 }
@@ -162,6 +197,7 @@ function launchBackend() {
       child.stdout?.on('data', (chunk) => recordBackendOutput('stdout', chunk));
       child.stderr?.on('data', (chunk) => recordBackendOutput('stderr', chunk));
       child.on('error', (error) => {
+        logStartup('Could not launch the local backend.', error);
         settle(
           new Error(`Could not launch the local backend: ${error.message}`),
         );
@@ -191,6 +227,7 @@ function launchBackend() {
         }
       });
       child.on('exit', (code, signal) => {
+        logStartup('Local backend process exited.', { code, signal });
         if (!settled)
           settle(
             new Error(
@@ -275,14 +312,6 @@ function getRendererPath() {
   );
 }
 
-const loadWorkspace = () => {
-  if (!mainWindow || mainWindow.isDestroyed()) return Promise.resolve();
-  const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
-  return developmentUrl
-    ? mainWindow.loadURL(developmentUrl)
-    : mainWindow.loadFile(getRendererPath());
-};
-
 const createWindow = () => {
   const rendererFileUrl = pathToFileURL(getRendererPath()).href;
   const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
@@ -303,20 +332,55 @@ const createWindow = () => {
   });
   mainWindow = window;
 
+  window.once('ready-to-show', () => {
+    logStartup('Startup window is ready to show.');
+  });
+  window.webContents.on('preload-error', (_event, preloadPath, error) => {
+    logStartup('Preload script failed.', {
+      preloadPath,
+      error: error.stack || error.message,
+    });
+  });
+  window.webContents.on(
+    'did-fail-load',
+    (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      if (isMainFrame)
+        logStartup('Main renderer failed to load.', {
+          errorCode,
+          errorDescription,
+          validatedURL,
+        });
+    },
+  );
+  window.webContents.on('render-process-gone', (_event, details) => {
+    logStartup('Renderer process exited unexpectedly.', details);
+  });
+  window.webContents.on('console-message', (_event, details) => {
+    if (details.level >= 2)
+      logStartup('Renderer console message.', {
+        level: details.level,
+        message: details.message,
+        lineNumber: details.lineNumber,
+        sourceId: details.sourceId,
+      });
+  });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
-    const isAllowed =
-      url === startupUrl ||
-      (developmentUrl
-        ? new URL(url).origin === new URL(developmentUrl).origin
-        : url === rendererFileUrl);
+    const isAllowed = developmentUrl
+      ? new URL(url).origin === new URL(developmentUrl).origin
+      : url === rendererFileUrl;
 
     if (!isAllowed) {
       event.preventDefault();
     }
   });
 
-  window.loadURL(startupUrl);
+  const load = developmentUrl
+    ? window.loadURL(developmentUrl)
+    : window.loadFile(getRendererPath());
+  void load.catch((error) =>
+    logStartup('Could not load the main renderer.', error),
+  );
 
   window.on('closed', () => {
     if (mainWindow === window) {
@@ -328,8 +392,18 @@ const createWindow = () => {
 if (ownsWorkspace)
   app
     .whenReady()
+    .then(async () => {
+      await prepareStartupLog();
+      logStartup('Electron is ready.');
+      return launchBackend();
+    })
     .then(() => {
+      stopBridge = registerDesktopBridge(
+        () => mainWindow,
+        () => backendPort,
+      );
       createWindow();
+      enableUpdates();
       app.on('second-instance', () => {
         if (mainWindow?.isMinimized()) mainWindow.restore();
         mainWindow?.focus();
@@ -340,18 +414,9 @@ if (ownsWorkspace)
           createWindow();
         }
       });
-
-      return launchBackend();
     })
-    .then(() => {
-      stopBridge = registerDesktopBridge(
-        () => mainWindow,
-        () => backendPort,
-      );
-      return loadWorkspace();
-    })
-    .then(() => enableUpdates())
     .catch((error) => {
+      logStartup('Application startup failed.', error);
       console.error('Failed to initialize Bulk Mail Pro.', error);
       dialog.showErrorBox(
         'Bulk Mail Pro could not start',
@@ -376,6 +441,7 @@ app.on('before-quit', (event) => {
   }
   if (!backendProcess) {
     backendLogStream?.end();
+    startupLogStream?.end();
     return;
   }
   event.preventDefault();
@@ -385,6 +451,7 @@ app.on('before-quit', (event) => {
   child.once('exit', () => {
     clearTimeout(forceStop);
     backendLogStream?.end();
+    startupLogStream?.end();
     app.quit();
   });
   child.postMessage({ type: 'shutdown' });

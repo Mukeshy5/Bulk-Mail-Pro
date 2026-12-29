@@ -1,6 +1,7 @@
 {
   "appId": "com.bulkmail.senderpro",
   "productName": "Bulk Mail Pro",
+  "asar": true,
   "directories": { "output": "../release", "buildResources": "build" },
   "files": ["**/*", "!out/**", "!dist/**", "!node_modules/.cache/**"],
   "win": {
