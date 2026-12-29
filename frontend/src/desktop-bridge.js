@@ -132,9 +132,12 @@ function byteBuffer(value) {
 }
 
 function desktopOrigin(getBackendPort) {
-  const backendPort = getBackendPort?.();
-  if (Number.isInteger(backendPort) && backendPort > 0)
-    return 'http://127.0.0.1:' + backendPort;
+  if (typeof getBackendPort === 'function') {
+    const backendPort = getBackendPort();
+    if (Number.isInteger(backendPort) && backendPort > 0)
+      return 'http://127.0.0.1:' + backendPort;
+    throw new Error('The local service is starting. Try again in a moment.');
+  }
   const configured =
     app.commandLine.getSwitchValue('bulk-mail-api-url') ||
     process.env.BULK_MAIL_API_URL ||
@@ -262,6 +265,7 @@ export function registerDesktopBridge(getWindow, getBackendPort) {
   }
 
   handle('auth:needs-setup', () => call('auth:needs-setup'));
+  handle('desktop:api-base-url', () => endpoint());
   handle('auth:register', async (input) => {
     const origin = endpoint();
     const registrationKey = await readDesktopRegistrationKey(

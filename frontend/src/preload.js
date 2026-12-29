@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('bulkMail', {
+  desktop: {
+    apiBaseUrl: () => ipcRenderer.invoke('desktop:api-base-url'),
+  },
   auth: {
     needsSetup: () => ipcRenderer.invoke('auth:needs-setup'),
     register: (input) => ipcRenderer.invoke('auth:register', input),

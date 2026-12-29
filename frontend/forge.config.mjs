@@ -22,6 +22,10 @@ async function stageDesktopResources(_config, { outputPaths }) {
     await rm(sharedDestination, { recursive: true, force: true });
     await cp(backendSource, backendDestination, { recursive: true });
     await cp(sharedSource, sharedDestination, { recursive: true });
+    await cp(
+      path.join(frontendDirectory, 'build', 'icon.ico'),
+      path.join(resourcesPath, 'icon.ico'),
+    );
   }
 }
 

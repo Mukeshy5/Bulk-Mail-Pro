@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, utilityProcess } from 'electron';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,14 +7,30 @@ import { autoUpdater } from 'electron-updater';
 import { registerDesktopBridge } from './desktop-bridge.js';
 
 const explicitProfile = app.commandLine.getSwitchValue('user-data-dir');
-if (explicitProfile) {
-  app.setPath('userData', path.resolve(explicitProfile));
-} else {
-  const profileName = app.isPackaged
-    ? 'Bulk Mail Sender'
-    : 'Bulk Mail Sender Development';
-  app.setPath('userData', path.join(app.getPath('appData'), profileName));
-}
+const profileName = app.isPackaged
+  ? 'Bulk Mail Sender'
+  : 'Bulk Mail Sender Development';
+const userDataPath = explicitProfile
+  ? path.resolve(explicitProfile)
+  : path.join(app.getPath('appData'), profileName);
+app.setPath('userData', userDataPath);
+
+// Chromium's cache can be large and is disposable. Keep it in the local
+// per-user profile so an old or redirected roaming cache cannot block launch.
+// No existing user data is removed or changed by this path selection.
+const localAppData =
+  process.env.LOCALAPPDATA ||
+  path.join(path.dirname(app.getPath('appData')), 'Local');
+const sessionDataPath = explicitProfile
+  ? path.join(userDataPath, 'session-data')
+  : path.join(
+      localAppData,
+      'Bulk Mail Pro',
+      app.isPackaged ? 'Session' : 'Session-Development',
+    );
+mkdirSync(sessionDataPath, { recursive: true });
+app.setPath('sessionData', sessionDataPath);
+
 const ownsWorkspace = app.requestSingleInstanceLock();
 if (!ownsWorkspace) app.quit();
 
@@ -22,6 +38,7 @@ let mainWindow;
 let stopBridge;
 let backendProcess;
 let backendPort;
+let backendPreferredPort;
 let backendHasStarted = false;
 let quitRequested = false;
 let shutdownInProgress = false;
@@ -32,6 +49,34 @@ let startupLogStream;
 let backendLogStream;
 const recentBackendOutput = [];
 const backendStartupTimeoutMs = 120000;
+
+function focusWindow(window, reason) {
+  if (!window || window.isDestroyed()) return false;
+  if (window.isMinimized()) window.restore();
+  if (!window.isVisible()) window.show();
+  window.focus();
+  logStartup('Main window shown and focused.', { reason });
+  return true;
+}
+
+if (ownsWorkspace) {
+  // Register this before asynchronous startup. A second launch from a
+  // shortcut can arrive while the backend is still initializing.
+  app.on('second-instance', (_event, commandLine, workingDirectory) => {
+    logStartup('A second launch was forwarded to the existing instance.', {
+      commandLine,
+      workingDirectory,
+    });
+    if (!focusWindow(mainWindow, 'second-instance')) {
+      logStartup('The existing instance has not created its window yet.');
+    }
+  });
+
+  app.on('activate', () => {
+    if (focusWindow(mainWindow, 'activate')) return;
+    if (backendHasStarted && !quitRequested) createWindow();
+  });
+}
 
 function backendEntry() {
   return app.isPackaged
@@ -72,6 +117,7 @@ async function prepareStartupLog() {
     resourcesPath: process.resourcesPath,
     appPath: app.getAppPath(),
     userDataPath: app.getPath('userData'),
+    sessionDataPath: app.getPath('sessionData'),
     backendPath: backendEntry(),
     rendererPath: getRendererPath(),
   });
@@ -139,7 +185,7 @@ async function waitForBackendHealth(port, child, deadline) {
 function launchBackend() {
   if (startupPromise) return startupPromise;
   const requestedPort =
-    backendPort ||
+    backendPreferredPort ||
     app.commandLine.getSwitchValue('bulk-mail-api-port') ||
     process.env.BULK_MAIL_DESKTOP_API_PORT ||
     process.env.DESKTOP_API_PORT ||
@@ -190,6 +236,7 @@ function launchBackend() {
           reject(error);
         } else {
           backendPort = message.desktopPort;
+          backendPreferredPort = message.desktopPort;
           backendHasStarted = true;
           resolve(child);
         }
@@ -237,7 +284,10 @@ function launchBackend() {
                 ').',
             ),
           );
-        if (backendProcess === child) backendProcess = undefined;
+        if (backendProcess === child) {
+          backendProcess = undefined;
+          backendPort = undefined;
+        }
         if (quitRequested || !backendHasStarted) return;
         scheduleBackendRestart(code);
       });
@@ -276,6 +326,7 @@ function enableUpdates() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.on('update-available', async (info) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
     await dialog.showMessageBox(mainWindow, {
       type: 'info',
       buttons: ['OK'],
@@ -287,6 +338,7 @@ function enableUpdates() {
     });
   });
   autoUpdater.on('update-downloaded', async (info) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
     const choice = await dialog.showMessageBox(mainWindow, {
       type: 'info',
       buttons: ['Install and restart', 'Later'],
@@ -298,10 +350,16 @@ function enableUpdates() {
     if (choice.response === 0) autoUpdater.quitAndInstall(false, true);
   });
   autoUpdater.on('error', (error) => {
-    console.error('Could not check for Bulk Mail Pro updates:', error.message);
+    logStartup('Bulk Mail Pro update check was skipped or failed.', {
+      message: error.message,
+      code: error.code,
+    });
   });
   void autoUpdater.checkForUpdates().catch((error) => {
-    console.error('Could not check for Bulk Mail Pro updates:', error.message);
+    logStartup('Bulk Mail Pro update check could not complete.', {
+      message: error.message,
+      code: error.code,
+    });
   });
 }
 
@@ -313,18 +371,38 @@ function getRendererPath() {
 }
 
 const createWindow = () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    focusWindow(mainWindow, 'create-window-request');
+    return mainWindow;
+  }
   const rendererFileUrl = pathToFileURL(getRendererPath()).href;
   const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.ico')
+    : path.join(app.getAppPath(), 'build', 'icon.ico');
+  if (!existsSync(getRendererPath())) {
+    throw new Error(
+      'The renderer entry point is missing: ' + getRendererPath(),
+    );
+  }
+  const preloadPath = path.join(__dirname, 'preload.cjs');
+  if (!existsSync(preloadPath)) {
+    throw new Error('The preload script is missing: ' + preloadPath);
+  }
+  if (!existsSync(iconPath)) {
+    logStartup('The optional window icon file is missing.', { iconPath });
+  }
   const window = new BrowserWindow({
     width: 1180,
     height: 800,
     minWidth: 760,
     minHeight: 620,
     title: 'Bulk Mail Pro',
-    icon: path.join(__dirname, '..', '..', 'build', 'icon.ico'),
+    ...(existsSync(iconPath) ? { icon: iconPath } : {}),
+    show: false,
     backgroundColor: '#020617',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -334,6 +412,12 @@ const createWindow = () => {
 
   window.once('ready-to-show', () => {
     logStartup('Startup window is ready to show.');
+    focusWindow(window, 'ready-to-show');
+  });
+  window.webContents.once('did-finish-load', () => {
+    // This also covers renderer versions that do not emit ready-to-show due
+    // to a platform-specific paint timing issue.
+    focusWindow(window, 'did-finish-load');
   });
   window.webContents.on('preload-error', (_event, preloadPath, error) => {
     logStartup('Preload script failed.', {
@@ -350,6 +434,7 @@ const createWindow = () => {
           errorDescription,
           validatedURL,
         });
+      if (isMainFrame) focusWindow(window, 'renderer-load-failed');
     },
   );
   window.webContents.on('render-process-gone', (_event, details) => {
@@ -363,6 +448,13 @@ const createWindow = () => {
         lineNumber: details.lineNumber,
         sourceId: details.sourceId,
       });
+  });
+  const visibilityFallback = setTimeout(() => {
+    focusWindow(window, 'visibility-timeout');
+  }, 15000);
+  window.once('show', () => {
+    clearTimeout(visibilityFallback);
+    logStartup('Main window visibility confirmed.');
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
@@ -383,10 +475,12 @@ const createWindow = () => {
   );
 
   window.on('closed', () => {
+    clearTimeout(visibilityFallback);
     if (mainWindow === window) {
       mainWindow = null;
     }
   });
+  return window;
 };
 
 if (ownsWorkspace)
@@ -404,16 +498,6 @@ if (ownsWorkspace)
       );
       createWindow();
       enableUpdates();
-      app.on('second-instance', () => {
-        if (mainWindow?.isMinimized()) mainWindow.restore();
-        mainWindow?.focus();
-      });
-
-      app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
-          createWindow();
-        }
-      });
     })
     .catch((error) => {
       logStartup('Application startup failed.', error);

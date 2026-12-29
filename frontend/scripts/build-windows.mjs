@@ -212,6 +212,7 @@ async function stageBackend() {
 async function verifyPackagedResources(packageDirectory) {
   const resourceDirectory = path.join(packageDirectory, 'resources');
   const requiredFiles = [
+    path.join(resourceDirectory, 'icon.ico'),
     path.join(resourceDirectory, 'backend', 'index.js'),
     path.join(resourceDirectory, 'backend', 'package.json'),
     path.join(
