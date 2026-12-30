@@ -15,12 +15,24 @@ export function DeveloperInfo({ className = '', dark = false }) {
   return (
     <section
       className={`developer-info ${dark ? 'developer-info-dark' : ''} ${className}`}
-      aria-label="Developer information"
+      aria-label="Company information"
     >
-      <p className="developer-info-title">Developer</p>
-      <p>Mukesh Kumar</p>
-      <p>Email: my8052344204@gmail.com</p>
-      <p>Phone: +918052344204</p>
+      <p className="developer-info-title">Company</p>
+      <p className="developer-info-company">Eternal India</p>
+      <p>
+        Email:{' '}
+        <a href="mailto:eternalindia5@gmail.com">eternalindia5@gmail.com</a>
+      </p>
+      <p>
+        Website:{' '}
+        <a
+          href="https://www.eternal-india.com/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          eternal-india.com
+        </a>
+      </p>
     </section>
   );
 }

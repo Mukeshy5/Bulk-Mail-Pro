@@ -805,13 +805,31 @@
 }
 .developer-info {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   color: #596b85;
   font-size: 12px;
   line-height: 1.5;
+  max-height: none;
+  overflow: visible;
+}
+.developer-info p {
+  margin: 0;
+  max-width: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 .developer-info-title {
   font-weight: 650;
+}
+.developer-info-company {
+  font-weight: 600;
+}
+.developer-info a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 .developer-info-dark {
   color: #bcd1f2;
