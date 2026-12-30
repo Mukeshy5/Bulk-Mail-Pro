@@ -487,7 +487,9 @@ export default function ContactLists({ canEdit, initialAction, navigate }) {
                               </span>
                               <span
                                 className={`block truncate text-xs ${contact.lists?.length ? 'text-indigo-600' : 'text-emerald-700'}`}
-                                title={contact.lists?.map((list) => list.name).join(', ')}
+                                title={contact.lists
+                                  ?.map((list) => list.name)
+                                  .join(', ')}
                               >
                                 {contact.lists?.length
                                   ? `Already in: ${contact.lists.map((list) => list.name).join(', ')}`

@@ -1242,8 +1242,8 @@ function ImportContacts({ onClose, onImported, listId, lists }) {
       size="max-w-4xl"
     >
       <p className="mt-1 text-sm text-slate-500">
-        Imported contacts stay Pending by default. If all imported contacts
-        have already opted in, record the shared consent details below to add
+        Imported contacts stay Pending by default. If all imported contacts have
+        already opted in, record the shared consent details below to add
         eligible contacts as Subscribed.
       </p>
       <fieldset className="mt-4 rounded-lg border border-slate-200 p-3">
@@ -1374,9 +1374,8 @@ function ImportContacts({ onClose, onImported, listId, lists }) {
           <h2>Import summary</h2>
           <p>
             {summary.imported} added as {summary.subscriptionStatus} ·{' '}
-            {summary.duplicates}{' '}
-            duplicates · {summary.invalid} invalid · {summary.suppressed}{' '}
-            suppressed
+            {summary.duplicates} duplicates · {summary.invalid} invalid ·{' '}
+            {summary.suppressed} suppressed
           </p>
           {summary.issues.length > 0 && (
             <ul className="list-disc pl-5 text-sm">

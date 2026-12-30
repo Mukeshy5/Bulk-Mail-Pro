@@ -534,6 +534,7 @@ app.on('before-quit', (event) => {
   const forceStop = setTimeout(() => child.kill(), 30000);
   child.once('exit', () => {
     clearTimeout(forceStop);
+    shutdownInProgress = false;
     backendLogStream?.end();
     startupLogStream?.end();
     app.quit();

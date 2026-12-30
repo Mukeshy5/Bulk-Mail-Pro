@@ -312,7 +312,9 @@ export default function Analytics({
                 renderActions={
                   canEdit &&
                   ((row) => (
-                    <Action onClick={() => navigate('campaigns', { openId: row.id })}>
+                    <Action
+                      onClick={() => navigate('campaigns', { openId: row.id })}
+                    >
                       Manage
                     </Action>
                   ))
@@ -451,10 +453,12 @@ export function Reports({
     }
   }
   async function deleteRecord(row) {
-    const subject = type === 'unsubscribes' ? row.email : row.email || 'this record';
-    const confirmation = type === 'unsubscribes'
-      ? `Delete unsubscribe history for ${subject}? The address will stay suppressed.`
-      : `Delete this ${type === 'bounces' ? 'bounce' : 'complaint'} record? Any suppression entry will stay in place.`;
+    const subject =
+      type === 'unsubscribes' ? row.email : row.email || 'this record';
+    const confirmation =
+      type === 'unsubscribes'
+        ? `Delete unsubscribe history for ${subject}? The address will stay suppressed.`
+        : `Delete this ${type === 'bounces' ? 'bounce' : 'complaint'} record? Any suppression entry will stay in place.`;
     if (!window.confirm(confirmation)) return;
     setBusy(true);
     try {
@@ -507,58 +511,87 @@ export function Reports({
           <DataTable
             rows={query.data.rows}
             omit={['id', 'campaignId']}
-            renderActions={canManageRows && ((row) => (
-              <div className="studio-actions">
-                {type === 'campaigns' || type === 'queue' ? (
-                  <Action
-                    onClick={() =>
-                      navigate('campaigns', {
-                        openId: type === 'campaigns' ? row.id : row.campaignId,
-                        search: row.campaign || row.name,
-                      })
-                    }
-                  >
-                    {type === 'campaigns' ? 'Manage campaign' : 'Manage campaign queue'}
-                  </Action>
-                ) : ['unsubscribes', 'bounces', 'complaints'].includes(type) ? (
-                  <>
+            renderActions={
+              canManageRows &&
+              ((row) => (
+                <div className="studio-actions">
+                  {type === 'campaigns' || type === 'queue' ? (
                     <Action
-                      disabled={busy}
-                      onClick={() => setEditing({
-                        id: type === 'unsubscribes' ? row.email : row.id,
-                        ...(type === 'unsubscribes'
-                          ? { source: row.source }
-                          : type === 'bounces'
-                            ? { category: row.category, provider: row.provider }
-                            : { detail: row.detail || '' }),
-                      })}
+                      onClick={() =>
+                        navigate('campaigns', {
+                          openId:
+                            type === 'campaigns' ? row.id : row.campaignId,
+                          search: row.campaign || row.name,
+                        })
+                      }
                     >
-                      Edit
+                      {type === 'campaigns'
+                        ? 'Manage campaign'
+                        : 'Manage campaign queue'}
                     </Action>
-                    <Action danger disabled={busy} onClick={() => deleteRecord(row)}>
-                      Delete
-                    </Action>
-                    {type === 'unsubscribes' && navigate && (
-                      <Action onClick={() => navigate('suppression', { email: row.email })}>
-                        Manage suppression
+                  ) : ['unsubscribes', 'bounces', 'complaints'].includes(
+                      type,
+                    ) ? (
+                    <>
+                      <Action
+                        disabled={busy}
+                        onClick={() =>
+                          setEditing({
+                            id: type === 'unsubscribes' ? row.email : row.id,
+                            ...(type === 'unsubscribes'
+                              ? { source: row.source }
+                              : type === 'bounces'
+                                ? {
+                                    category: row.category,
+                                    provider: row.provider,
+                                  }
+                                : { detail: row.detail || '' }),
+                          })
+                        }
+                      >
+                        Edit
                       </Action>
-                    )}
-                  </>
-                ) : type === 'contacts' || type === 'subscribers' ? (
-                  <Action onClick={() => navigate('contacts', { search: row.email })}>
-                    Manage contact
-                  </Action>
-                ) : type === 'lists' ? (
-                  <Action onClick={() => navigate('lists', { search: row.name })}>
-                    Manage list
-                  </Action>
-                ) : type === 'smtp' ? (
-                  <Action onClick={() => navigate('smtp', { search: row.name })}>
-                    Manage SMTP account
-                  </Action>
-                ) : null}
-              </div>
-            ))}
+                      <Action
+                        danger
+                        disabled={busy}
+                        onClick={() => deleteRecord(row)}
+                      >
+                        Delete
+                      </Action>
+                      {type === 'unsubscribes' && navigate && (
+                        <Action
+                          onClick={() =>
+                            navigate('suppression', { email: row.email })
+                          }
+                        >
+                          Manage suppression
+                        </Action>
+                      )}
+                    </>
+                  ) : type === 'contacts' || type === 'subscribers' ? (
+                    <Action
+                      onClick={() =>
+                        navigate('contacts', { search: row.email })
+                      }
+                    >
+                      Manage contact
+                    </Action>
+                  ) : type === 'lists' ? (
+                    <Action
+                      onClick={() => navigate('lists', { search: row.name })}
+                    >
+                      Manage list
+                    </Action>
+                  ) : type === 'smtp' ? (
+                    <Action
+                      onClick={() => navigate('smtp', { search: row.name })}
+                    >
+                      Manage SMTP account
+                    </Action>
+                  ) : null}
+                </div>
+              ))
+            }
           />
         </section>
       )}
@@ -578,7 +611,9 @@ export function Reports({
                     required
                     maxLength={120}
                     value={editing.source}
-                    onChange={(event) => setEditing({ ...editing, source: event.target.value })}
+                    onChange={(event) =>
+                      setEditing({ ...editing, source: event.target.value })
+                    }
                   />
                 </Field>
               </>
@@ -590,7 +625,9 @@ export function Reports({
                     required
                     maxLength={80}
                     value={editing.category}
-                    onChange={(event) => setEditing({ ...editing, category: event.target.value })}
+                    onChange={(event) =>
+                      setEditing({ ...editing, category: event.target.value })
+                    }
                   />
                 </Field>
                 <Field label="Provider">
@@ -598,7 +635,9 @@ export function Reports({
                     required
                     maxLength={120}
                     value={editing.provider}
-                    onChange={(event) => setEditing({ ...editing, provider: event.target.value })}
+                    onChange={(event) =>
+                      setEditing({ ...editing, provider: event.target.value })
+                    }
                   />
                 </Field>
               </>
@@ -608,13 +647,17 @@ export function Reports({
                 <textarea
                   maxLength={500}
                   value={editing.detail}
-                  onChange={(event) => setEditing({ ...editing, detail: event.target.value })}
+                  onChange={(event) =>
+                    setEditing({ ...editing, detail: event.target.value })
+                  }
                 />
               </Field>
             )}
             <div className="studio-actions studio-wide">
               <Action onClick={() => setEditing(null)}>Cancel</Action>
-              <Action primary type="submit" disabled={busy}>Save changes</Action>
+              <Action primary type="submit" disabled={busy}>
+                Save changes
+              </Action>
             </div>
           </form>
         </Modal>

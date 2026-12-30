@@ -281,7 +281,9 @@ export default function SmtpAccounts({ canManage, initialAction }) {
               ✉
             </div>
             <h2 className="mt-4 font-semibold text-slate-900">
-              {accounts.length ? 'No matching SMTP accounts' : 'No SMTP accounts yet'}
+              {accounts.length
+                ? 'No matching SMTP accounts'
+                : 'No SMTP accounts yet'}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
               {accounts.length

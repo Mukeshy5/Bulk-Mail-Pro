@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import AdminAccountForm from './AdminAccountForm.jsx';
 import { Modal, PageHeading, formatDate, useToast } from './ui.jsx';
@@ -174,8 +173,7 @@ export function Notifications({ query, onChanged }) {
     const confirmation = deletingAll
       ? 'Delete all notifications from your account?'
       : 'Delete this notification from your account?';
-    if ((deleting || deletingAll) && !window.confirm(confirmation))
-      return;
+    if ((deleting || deletingAll) && !window.confirm(confirmation)) return;
     setError('');
     setBusy(true);
     try {

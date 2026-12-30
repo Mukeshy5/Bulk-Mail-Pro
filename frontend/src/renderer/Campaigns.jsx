@@ -913,20 +913,21 @@ function CampaignDetails({
   return (
     <Modal title={row.name} onClose={onClose} size={campaignDialogSize}>
       <div className="studio-page" style={{ marginTop: 20 }}>
-        {canEdit && (row.status === 'draft' || deletableStatuses.has(row.status)) && (
-          <div className="studio-actions">
-            {row.status === 'draft' && (
-              <Action disabled={busy} onClick={onEdit}>
-                Edit campaign
-              </Action>
-            )}
-            {deletableStatuses.has(row.status) && (
-              <Action danger disabled={busy} onClick={onDelete}>
-                Delete campaign
-              </Action>
-            )}
-          </div>
-        )}
+        {canEdit &&
+          (row.status === 'draft' || deletableStatuses.has(row.status)) && (
+            <div className="studio-actions">
+              {row.status === 'draft' && (
+                <Action disabled={busy} onClick={onEdit}>
+                  Edit campaign
+                </Action>
+              )}
+              {deletableStatuses.has(row.status) && (
+                <Action danger disabled={busy} onClick={onDelete}>
+                  Delete campaign
+                </Action>
+              )}
+            </div>
+          )}
         <p>
           <strong>Subject</strong>{' '}
           {row.subject || template?.subject || 'Pending'}
@@ -1084,8 +1085,7 @@ function CampaignProgress({ data, canSend, busy, onSwitch }) {
   const elapsedMinutes = startedAt
     ? Math.max(0, ((endedAt || Date.now()) - startedAt) / 60000)
     : 0;
-  const averagePerMinute =
-    elapsedMinutes > 0 ? submitted / elapsedMinutes : 0;
+  const averagePerMinute = elapsedMinutes > 0 ? submitted / elapsedMinutes : 0;
   const active = ['processing', 'sending'].includes(data.campaign.status);
   const etaMinutes =
     active && remaining > 0 && averagePerMinute > 0
@@ -1097,21 +1097,24 @@ function CampaignProgress({ data, canSend, busy, onSwitch }) {
       : etaMinutes < 60
         ? `About ${etaMinutes} min`
         : `About ${Math.floor(etaMinutes / 60)} hr ${etaMinutes % 60} min`;
-  const statusLabel = {
-    processing: 'Queued to send',
-    sending: 'Sending now',
-    paused: 'Paused',
-    completed: 'Completed',
-    failed: 'Failed',
-    cancelled: 'Cancelled',
-    scheduled: 'Scheduled',
-  }[data.campaign.status] || data.campaign.status;
+  const statusLabel =
+    {
+      processing: 'Queued to send',
+      sending: 'Sending now',
+      paused: 'Paused',
+      completed: 'Completed',
+      failed: 'Failed',
+      cancelled: 'Cancelled',
+      scheduled: 'Scheduled',
+    }[data.campaign.status] || data.campaign.status;
   return (
     <section className="studio-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2>Campaign delivery</h2>
-          <p className="studio-muted">Live send progress and delivery history</p>
+          <p className="studio-muted">
+            Live send progress and delivery history
+          </p>
         </div>
         <span className={'studio-badge status-' + data.campaign.status}>
           {statusLabel}
@@ -1151,8 +1154,8 @@ function CampaignProgress({ data, canSend, busy, onSwitch }) {
             </p>
           </div>
           <p className="text-sm font-semibold text-slate-700">
-            {submitted.toLocaleString()} of {total.toLocaleString()} accepted by
-            {' '}SMTP
+            {submitted.toLocaleString()} of {total.toLocaleString()} accepted by{' '}
+            SMTP
           </p>
         </div>
         <div

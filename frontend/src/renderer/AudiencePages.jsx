@@ -520,9 +520,12 @@ export function Suppression({ canEdit, initialAction, navigate }) {
   }
 
   async function deleteSuppression(row) {
-    if (!window.confirm(
-      `Remove ${row.email} from the global suppression list? The contact's current subscription status and unsubscribe history will stay unchanged.`,
-    )) return;
+    if (
+      !window.confirm(
+        `Remove ${row.email} from the global suppression list? The contact's current subscription status and unsubscribe history will stay unchanged.`,
+      )
+    )
+      return;
     setBusy(true);
     try {
       await call('deleteSuppression', row.email);
@@ -582,21 +585,35 @@ export function Suppression({ canEdit, initialAction, navigate }) {
         <section className="studio-card">
           <DataTable
             rows={query.data.rows}
-            renderActions={canEdit && ((row) => (
-              <div className="studio-actions">
-                <Action disabled={busy} onClick={() => setEditing({ ...row })}>
-                  Edit
-                </Action>
-                <Action danger disabled={busy} onClick={() => deleteSuppression(row)}>
-                  Delete
-                </Action>
-                {navigate && (
-                  <Action onClick={() => navigate('contacts', { search: row.email })}>
-                    Manage contact
+            renderActions={
+              canEdit &&
+              ((row) => (
+                <div className="studio-actions">
+                  <Action
+                    disabled={busy}
+                    onClick={() => setEditing({ ...row })}
+                  >
+                    Edit
                   </Action>
-                )}
-              </div>
-            ))}
+                  <Action
+                    danger
+                    disabled={busy}
+                    onClick={() => deleteSuppression(row)}
+                  >
+                    Delete
+                  </Action>
+                  {navigate && (
+                    <Action
+                      onClick={() =>
+                        navigate('contacts', { search: row.email })
+                      }
+                    >
+                      Manage contact
+                    </Action>
+                  )}
+                </div>
+              ))
+            }
           />
         </section>
       )}
@@ -609,7 +626,9 @@ export function Suppression({ canEdit, initialAction, navigate }) {
             <Field label="Reason">
               <select
                 value={editing.reason}
-                onChange={(event) => setEditing({ ...editing, reason: event.target.value })}
+                onChange={(event) =>
+                  setEditing({ ...editing, reason: event.target.value })
+                }
               >
                 <option value="blocked">Blocked</option>
                 <option value="bounced">Bounced</option>
@@ -621,15 +640,20 @@ export function Suppression({ canEdit, initialAction, navigate }) {
                 required
                 maxLength={120}
                 value={editing.source}
-                onChange={(event) => setEditing({ ...editing, source: event.target.value })}
+                onChange={(event) =>
+                  setEditing({ ...editing, source: event.target.value })
+                }
               />
             </Field>
             <p className="studio-muted studio-wide">
-              Changing the reason updates the matching contact status. Removing this record does not erase unsubscribe history.
+              Changing the reason updates the matching contact status. Removing
+              this record does not erase unsubscribe history.
             </p>
             <div className="studio-actions studio-wide">
               <Action onClick={() => setEditing(null)}>Cancel</Action>
-              <Action primary type="submit" disabled={busy}>Save changes</Action>
+              <Action primary type="submit" disabled={busy}>
+                Save changes
+              </Action>
             </div>
           </form>
         </Modal>
