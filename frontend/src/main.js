@@ -375,15 +375,16 @@ const createWindow = () => {
     focusWindow(mainWindow, 'create-window-request');
     return mainWindow;
   }
-  const rendererFileUrl = pathToFileURL(getRendererPath()).href;
   const developmentUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
+  const rendererPath = getRendererPath();
+  const rendererFileUrl = developmentUrl
+    ? undefined
+    : pathToFileURL(rendererPath).href;
   const iconPath = app.isPackaged
     ? path.join(process.resourcesPath, 'icon.ico')
     : path.join(app.getAppPath(), 'build', 'icon.ico');
-  if (!existsSync(getRendererPath())) {
-    throw new Error(
-      'The renderer entry point is missing: ' + getRendererPath(),
-    );
+  if (!developmentUrl && !existsSync(rendererPath)) {
+    throw new Error('The renderer entry point is missing: ' + rendererPath);
   }
   const preloadPath = path.join(__dirname, 'preload.cjs');
   if (!existsSync(preloadPath)) {
@@ -469,7 +470,7 @@ const createWindow = () => {
 
   const load = developmentUrl
     ? window.loadURL(developmentUrl)
-    : window.loadFile(getRendererPath());
+    : window.loadFile(rendererPath);
   void load.catch((error) =>
     logStartup('Could not load the main renderer.', error),
   );
@@ -500,6 +501,7 @@ if (ownsWorkspace)
       enableUpdates();
     })
     .catch((error) => {
+      process.exitCode = 1;
       logStartup('Application startup failed.', error);
       console.error('Failed to initialize Bulk Mail Pro.', error);
       dialog.showErrorBox(

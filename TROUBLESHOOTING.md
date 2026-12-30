@@ -6,6 +6,7 @@
 - If the startup dialog says the backend failed, confirm that security software did not quarantine files under the installation folder.
 - Reinstall the same signed release if the packaged backend or SQLite native module is missing.
 - If another process owns the preferred API port, Bulk Mail Pro should select an available loopback port automatically. The API port can be set with BULK_MAIL_DESKTOP_API_PORT or --bulk-mail-api-port=<port>.
+- For `npm start` failures, inspect `%APPDATA%\Bulk Mail Sender Development\logs\app.log` and `backend.log`. The development renderer is served by Vite and does not need a generated `.vite\renderer\main_window\index.html` file.
 
 ## Sign-in or workspace problems
 
